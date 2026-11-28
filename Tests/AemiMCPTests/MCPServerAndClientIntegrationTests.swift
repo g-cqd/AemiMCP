@@ -236,4 +236,24 @@ struct MCPServerAndClientIntegrationTests {
         )
         #expect(try AemiJSON.parse(okCall).root["result"]["content"][index: 0]["text"].string == "pong")
     }
+
+    @Test("MCPSyncServer takes a non-Sendable handler per message, and refuses calls when it has none")
+    func syncServerPerMessageHandler() throws {
+        let sync = MCPSyncServer(
+            configuration: MCPServerConfiguration(name: "bridge", version: "1"),
+            tools: [MCPTool(name: "count", description: "Counts calls")]
+        )
+        var calls = 0
+        let call = Array(#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"count"}}"#.utf8)
+        let reply = try #require(
+            sync.handle(call) { _, _ in
+                calls += 1
+                return .text("\(calls)")
+            }
+        )
+        #expect(calls == 1)
+        #expect(try AemiJSON.parse(reply).root["result"]["content"][index: 0]["text"].string == "1")
+        let refused = try #require(sync.handle(call))
+        #expect(try AemiJSON.parse(refused).root["error"]["code"].int == JSONRPCError.methodNotFound)
+    }
 }
