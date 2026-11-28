@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+jobs:
+  ci:
+    name: Checks
+    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@66845cc3bbfed0cc39148f0c3f2afbd3777d964f # swift-ci 66845cc
+    permissions:
+      contents: write # reusable publish permission; no archives are configured for this library
+
+  scan:
+    name: Code Scanning
+    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@66845cc3bbfed0cc39148f0c3f2afbd3777d964f # swift-ci 66845cc
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
