@@ -22,6 +22,10 @@ public struct MCPServerConfiguration: Sendable, Equatable {
     public var resourcesSubscribe: Bool
     /// Whether the server advertises `resources.listChanged`.
     public var resourcesListChanged: Bool
+    /// The deepest nesting of objects and arrays a message may have; a deeper one is refused (`-32600`) before it is parsed.
+    public var maximumNesting: Int
+    /// Whether a request with members besides `jsonrpc`, `id`, `method` and `params` is refused (`-32600`).
+    public var rejectsUnknownMembers: Bool
 
     public init(
         name: String,
@@ -34,7 +38,9 @@ public struct MCPServerConfiguration: Sendable, Equatable {
         toolsListChanged: Bool = false,
         supportsResources: Bool = false,
         resourcesSubscribe: Bool = false,
-        resourcesListChanged: Bool = false
+        resourcesListChanged: Bool = false,
+        maximumNesting: Int = 64,
+        rejectsUnknownMembers: Bool = false
     ) {
         self.name = name
         self.title = title
@@ -47,5 +53,7 @@ public struct MCPServerConfiguration: Sendable, Equatable {
         self.supportsResources = supportsResources
         self.resourcesSubscribe = resourcesSubscribe
         self.resourcesListChanged = resourcesListChanged
+        self.maximumNesting = maximumNesting
+        self.rejectsUnknownMembers = rejectsUnknownMembers
     }
 }

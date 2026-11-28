@@ -71,7 +71,7 @@ public final class MCPServer: Sendable {
 
     /// The unframed reply to one raw JSON-RPC 2.0 message, or nil for notifications and cancelled requests.
     public func handle(_ payload: [UInt8]) async -> [UInt8]? {
-        switch MCPDispatch.read(payload) {
+        switch MCPDispatch.read(payload, configuration) {
             case .reply(let bytes):
                 return bytes
             case .notification(let notification):

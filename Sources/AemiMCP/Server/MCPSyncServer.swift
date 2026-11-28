@@ -46,7 +46,7 @@ public struct MCPSyncServer: Sendable {
 
     /// The unframed reply to one raw JSON-RPC 2.0 message, or nil for a notification. Tool calls go to `callTool`.
     public func handle(_ payload: [UInt8], callTool: (String, MCPToolArguments) throws -> MCPToolResult) -> [UInt8]? {
-        switch MCPDispatch.read(payload) {
+        switch MCPDispatch.read(payload, configuration) {
             case .reply(let bytes): bytes
             case .notification: nil
             case .request(let request): MCPDispatch.reply(to: request, dispatch(request, callTool: callTool))

@@ -13,7 +13,11 @@ enum MCPDispatch {
         case notification(JSONRPCNotification)
     }
 
-    static func read(_ payload: [UInt8]) -> Incoming {
+    /// Sorts one message. Responses are ignored: this server makes no requests, and JSON-RPC never answers a response.
+    static func read(_ payload: [UInt8], _ configuration: MCPServerConfiguration) -> Incoming {
+        if MCPNesting.depth(of: payload, stoppingAbove: configuration.maximumNesting) > configuration.maximumNesting {
+            return refuse("the message is nested deeper than \(configuration.maximumNesting) levels", id: nil)
+        }
         let message: JSONRPCMessage
         do {
             message = try JSONRPCMessage(parsing: payload)
@@ -22,14 +26,31 @@ enum MCPDispatch {
         }
         switch message {
             case .notification(let notification): return .notification(notification)
-            case .request(let request): return .request(request)
-            case .response:
-                let error = JSONRPCError(
-                    code: JSONRPCError.invalidRequest,
-                    message: "Server does not accept responses."
-                )
-                return .reply(try? JSONRPC.response(id: nil, error: error))
+            case .response: return .reply(nil)
+            case .request(let request):
+                guard !request.method.isEmpty else { return refuse("method is empty", id: request.id) }
+                if configuration.rejectsUnknownMembers, let extra = unknownMember(payload) {
+                    return refuse("the only members are jsonrpc, id, method and params, not \(extra)", id: request.id)
+                }
+                return .request(request)
         }
+    }
+
+    private static let requestMembers: Set<String> = ["jsonrpc", "id", "method", "params"]
+
+    /// The first member of the message that a request does not have, if any.
+    private static func unknownMember(_ payload: [UInt8]) -> String? {
+        guard let root = try? AemiJSON.parse(payload).root else { return nil }
+        var extra: String?
+        root.forEachMember { key, _ in
+            if extra == nil, !requestMembers.contains(key) { extra = key }
+        }
+        return extra
+    }
+
+    private static func refuse(_ reason: String, id: JSONRPCID?) -> Incoming {
+        let error = JSONRPCError(code: JSONRPCError.invalidRequest, message: "invalid request: \(reason)")
+        return .reply(try? JSONRPC.response(id: id, error: error))
     }
 
     /// The reply to `request`.

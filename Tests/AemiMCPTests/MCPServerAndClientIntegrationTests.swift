@@ -256,4 +256,43 @@ struct MCPServerAndClientIntegrationTests {
         let refused = try #require(sync.handle(call))
         #expect(try AemiJSON.parse(refused).root["error"]["code"].int == JSONRPCError.methodNotFound)
     }
+
+    @Test("Responses are ignored, an empty method is refused, and the nesting and member limits hold")
+    func envelopeStrictness() async throws {
+        let strict = MCPServer(
+            configuration: MCPServerConfiguration(
+                name: "strict",
+                version: "1",
+                maximumNesting: 16,
+                rejectsUnknownMembers: true
+            )
+        )
+        #expect(await strict.handle(Array(#"{"jsonrpc":"2.0","id":9,"result":{}}"#.utf8)) == nil)
+        let code = { (line: String) async throws -> Int? in
+            let reply = try #require(await strict.handle(Array(line.utf8)))
+            return try AemiJSON.parse(reply).root["error"]["code"].int
+        }
+        #expect(try await code(#"{"jsonrpc":"2.0","id":1,"method":""}"#) == JSONRPCError.invalidRequest)
+        #expect(try await code(#"{"jsonrpc":"2.0","id":1,"method":"ping","extra":1}"#) == JSONRPCError.invalidRequest)
+        let nested = { (depth: Int) in
+            let arrays = String(repeating: "[", count: depth - 2) + String(repeating: "]", count: depth - 2)
+            return #"{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"# + arrays + "}}"
+        }
+        let sixteen = try #require(await strict.handle(Array(nested(16).utf8)))
+        #expect(try AemiJSON.parse(sixteen).root["result"].isObject)
+        #expect(try await code(nested(17)) == JSONRPCError.invalidRequest)
+        let hostile = String(repeating: "[", count: 100_000)
+        #expect(
+            try await code(#"{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"# + hostile + "}}")
+                == JSONRPCError.invalidRequest
+        )
+        let bracketsInAString = #"{"jsonrpc":"2.0","id":2,"method":"ping","params":{"x":"[[[[[[[[[[[[[[[[[[[[\"]]"}}"#
+        let answered = try #require(await strict.handle(Array(bracketsInAString.utf8)))
+        #expect(try AemiJSON.parse(answered).root["result"].isObject, "brackets inside a string do not count")
+        let lenient = MCPServer(configuration: MCPServerConfiguration(name: "lenient", version: "1"))
+        let extra = try #require(
+            await lenient.handle(Array(#"{"jsonrpc":"2.0","id":1,"method":"ping","extra":1}"#.utf8))
+        )
+        #expect(try AemiJSON.parse(extra).root["result"].isObject, "unknown members pass unless refused")
+    }
 }
