@@ -1,16 +1,18 @@
 public import AemiJSONCore
-public import OrderedCollections
+internal import OrderedCollections
 
 /// Helpers for building JSON Schema values for `MCPTool` definitions without `[String: Any]` or `JSONSerialization`.
 public enum MCPSchema {
-    /// Builds an `{"type": "object", ...}` JSON Schema.
+    /// Builds an `{"type": "object", ...}` JSON Schema, its properties in the order given.
     public static func object(
-        properties: OrderedDictionary<String, JSONValue> = [:],
+        properties: KeyValuePairs<String, JSONValue> = [:],
         required: [String] = [],
         additionalProperties: Bool? = nil,
         description: String? = nil
     ) -> JSONValue {
-        var fields: OrderedDictionary<String, JSONValue?> = ["properties": .object(properties)]
+        var members: OrderedDictionary<String, JSONValue> = [:]
+        for (name, schema) in properties { members[name] = schema }
+        var fields: OrderedDictionary<String, JSONValue?> = ["properties": .object(members)]
         if !required.isEmpty { fields["required"] = .array(required.map(JSONValue.string)) }
         fields["additionalProperties"] = additionalProperties.map(JSONValue.bool)
         return typed("object", description, fields)

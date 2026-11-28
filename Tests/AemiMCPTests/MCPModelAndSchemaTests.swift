@@ -1,5 +1,6 @@
 import AemiJSONCore
 import AemiMCP
+import Foundation
 import OrderedCollections
 import Testing
 
@@ -74,6 +75,10 @@ struct MCPModelAndSchemaTests {
         #expect(wire["inputSchema"]["required"].count == 1)
         #expect(wire["inputSchema"]["properties"]["mode"]["enum"][index: 1].string == "thorough")
         #expect(wire["annotations"]["readOnlyHint"].bool == true)
+        let order = try #require(String(bytes: tool.inputSchema.bytes, encoding: .utf8))
+        let positions = ["query", "limit", "mode", "tags", "exact"]
+            .compactMap { order.range(of: "\"\($0)\"")?.lowerBound }
+        #expect(positions.count == 5 && positions == positions.sorted(), "properties keep the order they were given in")
     }
 
     @Test("Parses typed MCPToolArguments and reports clear validation errors")
