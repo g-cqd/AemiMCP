@@ -1,7 +1,6 @@
 public import AemiJSONCore
 public import AemiJSONRPC
 internal import OrderedCollections
-internal import Synchronization
 
 /// Asynchronous Model Context Protocol server dispatcher over JSON-RPC 2.0.
 ///
@@ -15,11 +14,6 @@ public final class MCPServer: Sendable {
     public typealias ResourceTemplatesHandler = @Sendable () async throws -> [MCPResourceTemplate]
     public typealias ResourceReadHandler = @Sendable (String) async throws -> [MCPResourceContents]
 
-    private struct InFlightState {
-        var cancelled: Set<JSONRPCID> = []
-        var tasks: [JSONRPCID: Task<Result<JSONValue, JSONRPCError>, Never>] = [:]
-    }
-
     /// Server identity and advertised capabilities.
     public let configuration: MCPServerConfiguration
     let listToolsHandler: ToolListHandler?
@@ -27,7 +21,7 @@ public final class MCPServer: Sendable {
     let listResourcesHandler: ResourceListHandler?
     let listTemplatesHandler: ResourceTemplatesHandler?
     let readResourceHandler: ResourceReadHandler?
-    private let inFlight = Mutex(InFlightState())
+    private let inFlight = MCPInFlight()
 
     /// Creates an MCP server with async handlers for tools and optional resources.
     public init(
@@ -75,7 +69,7 @@ public final class MCPServer: Sendable {
             case .reply(let bytes):
                 return bytes
             case .notification(let notification):
-                handleNotification(notification)
+                await handleNotification(notification)
                 return nil
             case .request(let request):
                 return await handleRequest(request)
@@ -103,7 +97,7 @@ public final class MCPServer: Sendable {
 
     // MARK: - Internal lifecycle & cancellation
 
-    private func handleNotification(_ notification: JSONRPCNotification) {
+    private func handleNotification(_ notification: JSONRPCNotification) async {
         guard notification.method == "notifications/cancelled",
             let params = notification.params
         else { return }
@@ -117,33 +111,15 @@ public final class MCPServer: Sendable {
                 nil
             }
         guard let cancelledID else { return }
-        let running = inFlight.withLock { state -> Task<Result<JSONValue, JSONRPCError>, Never>? in
-            state.cancelled.insert(cancelledID)
-            return state.tasks[cancelledID]
-        }
-        running?.cancel()
+        await inFlight.cancel(cancelledID)?.cancel()
     }
 
     private func handleRequest(_ request: JSONRPCRequest) async -> [UInt8]? {
-        let alreadyCancelled = inFlight.withLock { state in
-            state.cancelled.remove(request.id) != nil
-        }
-        if alreadyCancelled { return nil }
-
+        if await inFlight.takeEarlyCancel(request.id) { return nil }
         let task = Task { await self.dispatch(request) }
-        inFlight.withLock { state in
-            if state.cancelled.contains(request.id) {
-                task.cancel()
-            } else {
-                state.tasks[request.id] = task
-            }
-        }
+        if await !inFlight.register(request.id, task) { task.cancel() }
         let outcome = await task.value
-        let suppressed = inFlight.withLock { state -> Bool in
-            state.tasks.removeValue(forKey: request.id)
-            return state.cancelled.remove(request.id) != nil
-        }
-        if suppressed { return nil }
+        if await inFlight.finish(request.id) { return nil }
         return MCPDispatch.reply(to: request, outcome)
     }
 }
