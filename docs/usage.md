@@ -33,7 +33,7 @@ A tool's thrown `MCPToolArguments.ValidationError` or other error becomes a tool
 
 ## Server over Streamable HTTP
 
-Build with `AEMIMCP_HTTP=1` (or depend on the `AemiMCPHTTP` product) and mount `MCPHTTPResponder(server:)` on a `g-cqd/HTTP`
+Depend on the `AemiMCPHTTP` product with the default `HTTP` trait and mount `MCPHTTPResponder(server:)` on a `g-cqd/HTTP`
 server. It answers `POST /mcp` and `GET /healthz`, refuses a browser `Origin` that is neither loopback nor allowlisted
 (`403`), refuses a body over `maxBodyBytes` (`413`, 1 MiB by default), and answers a notification with `202`.
 

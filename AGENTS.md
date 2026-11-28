@@ -12,7 +12,7 @@ Model Context Protocol (MCP) server, client, stdio/Streamable HTTP transports, a
 ## Commands
 
 ```sh
-AEMIMCP_HTTP=1 swift test
-env -u AEMIMCP_HTTP swift build --target AemiMCP
+swift test
+swift build --target AemiMCP --disable-default-traits
 swift format lint --strict --recursive Sources Tests Package.swift
 ```

@@ -12,7 +12,7 @@
 
 ```sh
 swift format lint --strict --recursive Sources Tests Package.swift
-AEMIMCP_HTTP=1 swift test
+swift test
 ```
 
 ## Standards
