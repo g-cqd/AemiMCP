@@ -40,7 +40,9 @@ struct MCPCancellationTests {
         }
     }
 
-    private func cancelled(_ transport: ScriptedTransport) throws -> (requestId: String?, reason: String?) {
+    /// The cancel notice the client sent, waited for: the caller is answered first and the notice queued after it.
+    private func cancelled(_ transport: ScriptedTransport) async throws -> (requestId: String?, reason: String?) {
+        await transport.waitUntilSent("notifications/cancelled")
         let params = try #require(transport.sent("notifications/cancelled").first?.params)
         let root = try AemiJSON.parse(Array(params.utf8), options: JSONParseOptions(recordsContainerSpans: true)).root
         return (root["requestId"].rawBytes.map { String(decoding: $0, as: UTF8.self) }, root["reason"].string)
@@ -52,7 +54,7 @@ struct MCPCancellationTests {
         await transport.waitUntilSent("tools/call")
         call.cancel()
         await #expect(throws: MCPError.cancelled) { _ = try await call.value }
-        let told = try cancelled(transport)
+        let told = try await cancelled(transport)
         #expect(told.requestId == transport.sent("tools/call").first?.id)
         #expect(told.reason?.isEmpty == false)
     }
@@ -88,7 +90,8 @@ struct MCPCancellationTests {
         try await clock.waitForSleepers(count: 1)
         clock.advance(by: .seconds(30))
         await #expect(throws: MCPError.timedOut(method: "tools/call")) { _ = try await call.value }
-        #expect(try cancelled(transport).requestId == transport.sent("tools/call").first?.id)
+        let told = try await cancelled(transport)
+        #expect(told.requestId == transport.sent("tools/call").first?.id)
     }
 
     @Test func `a call that is answered in time does not leave its timer running`() async throws {
@@ -127,6 +130,8 @@ struct MCPCancellationTests {
         try await clock.waitForSleepers(count: 1)
         clock.advance(by: .seconds(10))
         await #expect(throws: MCPError.timedOut(method: "tools/call")) { _ = try await Self.value(of: short) }
+        // The caller is answered first and the notice queued after it, so wait for the notice before counting.
+        await transport.waitUntilSent("notifications/cancelled")
         #expect(transport.sent("notifications/cancelled").count == 1, "only the shorter call is given up")
         try await clock.waitForSleepers(count: 1)
         clock.advance(by: .seconds(590))

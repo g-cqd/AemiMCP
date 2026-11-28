@@ -22,6 +22,7 @@ public final class MCPConnection: Sendable {
         var started = false
         var closed = false
         var watchdog: Task<Void, Never>?
+        var reader: Task<Void, Never>?
         var watchdogTarget: Duration?
         var outbox: [[UInt8]] = []
         var sending = false
@@ -63,6 +64,14 @@ public final class MCPConnection: Sendable {
     private static func stopwatch(_ clock: some Clock<Duration>) -> @Sendable () -> Duration {
         let start = clock.now
         return { start.duration(to: clock.now) }
+    }
+
+    /// A connection dropped without ``close()`` stops its reading and its watchdog, which hold it only weakly.
+    deinit {
+        let (reader, watchdog) = state.withLock { ($0.reader, $0.watchdog) }
+        reader?.cancel()
+        watchdog?.cancel()
+        eventSink.finish()
     }
 
     /// Closes the connection idempotently, failing pending requests with ``MCPError/disconnected``.

@@ -27,19 +27,21 @@ struct MCPIncomingTests {
     }
 
     @Test func `a ping from the server is answered with an empty result carrying the server's own id`() async throws {
-        let (_, transport) = try await started()
+        let (connection, transport) = try await started()
         transport.push(#"{"jsonrpc":"2.0","id":"srv-1","method":"ping"}"#)
         let line = try await reply(to: "srv-1", in: transport)
         let root = try AemiJSON.parse(Array(line.utf8)).root
         #expect(root["id"].string == "srv-1" && root["result"].isObject && !root["error"].isObject)
+        withExtendedLifetime(connection) {}
     }
 
     @Test func `a request the client has no capability for is refused as unknown, with the server's id`() async throws {
-        let (_, transport) = try await started()
+        let (connection, transport) = try await started()
         transport.push(#"{"jsonrpc":"2.0","id":41,"method":"sampling/createMessage","params":{}}"#)
         let line = try await reply(to: "41", in: transport)
         let root = try AemiJSON.parse(Array(line.utf8)).root
         #expect(root["id"].int == 41 && root["error"]["code"].int == -32601)
+        withExtendedLifetime(connection) {}
     }
 
     @Test func `a list-changed notice is an event, so the caller can list again`() async throws {

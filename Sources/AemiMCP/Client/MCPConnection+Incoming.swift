@@ -2,11 +2,17 @@ internal import AemiJSONCore
 internal import Synchronization
 
 extension MCPConnection {
+    /// Reads the server's messages until the transport ends or the connection is dropped: the task holds the connection
+    /// weakly, and the connection's `deinit` cancels it, so a connection never closed is still freed.
     func launchLoops() {
-        Task { [self] in
-            for await line in transport.incoming { handle(line) }
-            shutdown()
+        let reader = Task { [weak self, transport] in
+            for await line in transport.incoming {
+                guard let self else { return }
+                handle(line)
+            }
+            self?.shutdown()
         }
+        state.withLock { $0.reader = reader }
     }
 
     func handle(_ line: [UInt8]) {

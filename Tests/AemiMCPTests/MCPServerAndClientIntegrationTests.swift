@@ -295,4 +295,23 @@ struct MCPServerAndClientIntegrationTests {
         )
         #expect(try AemiJSON.parse(extra).root["result"].isObject, "unknown members pass unless refused")
     }
+
+    @Test("A connection dropped without close is freed, its reading and watchdog stopped")
+    func droppedConnectionIsFreed() async throws {
+        let server = MCPServer(configuration: MCPServerConfiguration(name: "drop", version: "1"))
+        weak var dropped: MCPConnection?
+        do {
+            let connection = MCPConnection(
+                transport: LoopbackMCPTransport(server: server),
+                clientName: "test",
+                clientVersion: "1",
+                requestTimeout: .seconds(3600)
+            )
+            _ = try await connection.start()
+            try await connection.ping()
+            dropped = connection
+        }
+        for _ in 0 ..< 100 where dropped != nil { await Task.yield() }
+        #expect(dropped == nil, "nothing keeps a connection that was never closed")
+    }
 }
