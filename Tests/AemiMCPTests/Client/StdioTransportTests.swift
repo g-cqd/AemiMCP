@@ -4,19 +4,21 @@ internal import Testing
 
 @testable import AemiMCP
 
+/// Whether `python3` is on PATH: the fixture server is a Python script, and a bare Linux container has none.
+private enum FixturePython {
+    static let isAvailable = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":")
+        .contains { directory in
+            FileManager.default.isExecutableFile(atPath: "\(directory)/python3")
+        }
+}
+
 /// The transport against a real process, a small MCP server in Python that can misbehave (`Fixtures/fixture-server.py`).
 @Suite(
     "A stdio transport carries a conversation with a child process and ends it",
     .timeLimit(.minutes(1)),
-    .enabled(if: StdioTransportTests.hasPython, "the fixture server is a Python script, and python3 is not on PATH")
+    .enabled(if: FixturePython.isAvailable, "the fixture server is a Python script, and python3 is not on PATH")
 )
 struct StdioTransportTests {
-    /// Whether `python3` is on PATH: the fixture server is a Python script, and a bare Linux container has none.
-    static let hasPython = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":")
-        .contains { directory in
-            FileManager.default.isExecutableFile(atPath: "\(directory)/python3")
-        }
-
     private static let script = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .appending(path: "Fixtures/fixture-server.py").path
 
