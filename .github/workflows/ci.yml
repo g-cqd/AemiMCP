@@ -6,7 +6,7 @@ on:
   pull_request:
   merge_group:
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "10 2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -19,13 +19,14 @@ concurrency:
 jobs:
   ci:
     name: Checks
-    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@66845cc3bbfed0cc39148f0c3f2afbd3777d964f # swift-ci 66845cc
+    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@dd7a22d4eb7dd8037e6737b7ca2d7c9fc5f1d3a4 # swift-ci dd7a22d
     permissions:
-      contents: write # reusable publish permission; no archives are configured for this library
+      contents: read
+      actions: write # a save prunes the caches it replaces
 
   scan:
     name: Code Scanning
-    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@66845cc3bbfed0cc39148f0c3f2afbd3777d964f # swift-ci 66845cc
+    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@dd7a22d4eb7dd8037e6737b7ca2d7c9fc5f1d3a4 # swift-ci dd7a22d
     permissions:
       contents: read
       security-events: write
