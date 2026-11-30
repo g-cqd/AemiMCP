@@ -27,9 +27,9 @@ let package = Package(
         .default(enabledTraits: ["HTTP"])
     ],
     dependencies: [
-        .package(url: "https://github.com/Aemi-Studio/aemi.git", revision: "4a09fe9f7d8a0d3d3b0b406456e842eb7064a654"),
-        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "32d0bf127de787da81b3d606931556317dff5b1d"),
-        .package(url: "https://github.com/g-cqd/HTTP.git", revision: "2de2d8fb35af4d52b41540c4a5a289d48f0aeadc"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "3086356640a9d5128a5fb460058c84c8ef1e7530"),
+        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "b0a21e0f42ee2490931fa12fd0f8e2c78ed3e127"),
+        .package(url: "https://github.com/g-cqd/AemiHTTP.git", revision: "709d7261b6acaf2d213c3839e3c3b20d1e1c084c"),
         .package(url: "https://github.com/apple/swift-collections.git", "1.1.0" ..< "2.0.0"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", "1.0.2" ..< "1.1.0", traits: []),
         .package(url: "https://github.com/apple/swift-system.git", "1.5.0" ..< "2.0.0")
@@ -38,10 +38,10 @@ let package = Package(
         .target(
             name: "AemiMCP",
             dependencies: [
-                .product(name: "AemiDigest", package: "aemi"),
-                .product(name: "AemiKernel", package: "aemi"),
-                .product(name: "AemiKernels", package: "aemi"),
-                .product(name: "AemiRuntime", package: "aemi"),
+                .product(name: "AemiDigest", package: "Aemi"),
+                .product(name: "AemiKernel", package: "Aemi"),
+                .product(name: "AemiKernels", package: "Aemi"),
+                .product(name: "AemiRuntime", package: "Aemi"),
                 .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiJSONCore", package: "AemiJSON"),
                 .product(name: "AemiJSONRPC", package: "AemiJSON"),
@@ -55,7 +55,7 @@ let package = Package(
             name: "AemiMCPHTTP",
             dependencies: [
                 "AemiMCP",
-                .product(name: "AemiHTTP", package: "HTTP", condition: .when(traits: ["HTTP"]))
+                .product(name: "AemiHTTP", package: "AemiHTTP", condition: .when(traits: ["HTTP"]))
             ],
             swiftSettings: strictSettings
         ),
@@ -63,7 +63,7 @@ let package = Package(
             name: "AemiMCPTests",
             dependencies: [
                 "AemiMCP",
-                .product(name: "AemiTestKit", package: "aemi"),
+                .product(name: "AemiTestKit", package: "Aemi"),
                 .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiJSONCore", package: "AemiJSON"),
                 .product(name: "AemiJSONRPC", package: "AemiJSON"),
@@ -77,7 +77,7 @@ let package = Package(
             dependencies: [
                 "AemiMCPHTTP",
                 "AemiMCP",
-                .product(name: "AemiHTTP", package: "HTTP", condition: .when(traits: ["HTTP"]))
+                .product(name: "AemiHTTP", package: "AemiHTTP", condition: .when(traits: ["HTTP"]))
             ],
             swiftSettings: testSettings
         )
