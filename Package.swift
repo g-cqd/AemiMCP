@@ -63,7 +63,7 @@ let package = Package(
             name: "AemiMCPTests",
             dependencies: [
                 "AemiMCP",
-                .product(name: "AemiTesting", package: "aemi"),
+                .product(name: "AemiTestKit", package: "aemi"),
                 .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiJSONCore", package: "AemiJSON"),
                 .product(name: "AemiJSONRPC", package: "AemiJSON"),

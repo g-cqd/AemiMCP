@@ -1,5 +1,5 @@
 internal import AemiJSON
-internal import AemiTesting
+internal import AemiTestKit
 internal import Foundation
 internal import Testing
 
@@ -87,7 +87,7 @@ struct MCPCancellationTests {
         let (connection, transport) = try await started(clock: clock, timeout: .seconds(30))
         let call = Task { try await connection.callTool("long", arguments: .empty) }
         await transport.waitUntilSent("tools/call")
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(30))
         await #expect(throws: MCPError.timedOut(method: "tools/call")) { _ = try await call.value }
         let told = try await cancelled(transport)
@@ -111,7 +111,7 @@ struct MCPCancellationTests {
         let (connection, transport) = try await started(clock: clock, timeout: .seconds(30))
         let call = Task { try await connection.callTool("long", arguments: .empty, timeout: .seconds(600)) }
         await transport.waitUntilSent("tools/call")
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(30))
         #expect(transport.sent("notifications/cancelled").isEmpty)
         call.cancel()
@@ -127,13 +127,13 @@ struct MCPCancellationTests {
         await transport.waitUntilSent("tools/call")
         let short = Task { try await connection.callTool("short", arguments: .empty, timeout: .seconds(10)) }
         await transport.waitUntilSent("tools/call", count: 2)
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(10))
         await #expect(throws: MCPError.timedOut(method: "tools/call")) { _ = try await Self.value(of: short) }
         // The caller is answered first and the notice queued after it, so wait for the notice before counting.
         await transport.waitUntilSent("notifications/cancelled")
         #expect(transport.sent("notifications/cancelled").count == 1, "only the shorter call is given up")
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(590))
         await #expect(throws: MCPError.timedOut(method: "tools/call")) { _ = try await Self.value(of: long) }
     }

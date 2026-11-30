@@ -1,4 +1,4 @@
-internal import AemiTesting
+internal import AemiTestKit
 internal import Foundation
 internal import Testing
 
@@ -188,7 +188,7 @@ struct StdioTransportTests {
         let (connection, transport) = connect(launch("stubborn"), clock: clock)
         _ = try await connection.start()
         let closing = Task { await connection.close() }
-        try await clock.waitForSleepers(count: 1)
+        try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(2))
         await closing.value
         #expect(transport.exit != nil && transport.exit != .exited(0), "it did not leave on its own: it was stopped")
