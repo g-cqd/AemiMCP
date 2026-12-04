@@ -1,7 +1,10 @@
 internal import AemiJSONCore
-public import Foundation
 
-/// OAuth 2.1 metadata discovery for MCP servers (RFC 9728 Protected Resource Metadata + RFC 8414 / OIDC).
+#if canImport(FoundationEssentials)
+    public import FoundationEssentials
+#else
+    public import Foundation
+#endif
 public enum MCPOAuthDiscovery {
     public static func protectedResourceLocations(for server: URL, challenge: MCPAuthChallenge?) -> [URL] {
         if let named = challenge?.resourceMetadata { return [named] }

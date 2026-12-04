@@ -1,6 +1,8 @@
-public import Foundation
-
-/// Discovered OAuth 2.1 endpoints, scope, and RFC 8707 canonical resource URI for an MCP server.
+#if canImport(FoundationEssentials)
+    public import FoundationEssentials
+#else
+    public import Foundation
+#endif
 public struct MCPOAuthPlan: Sendable, Equatable {
     public let issuer: URL
     public let authorizationEndpoint: URL

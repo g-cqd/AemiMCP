@@ -1,7 +1,10 @@
 internal import AemiJSON
-public import Foundation
 
-/// OAuth 2.1 public client registration (RFC 7591), authorization URL builder, PKCE code exchange, and refresh.
+#if canImport(FoundationEssentials)
+    public import FoundationEssentials
+#else
+    public import Foundation
+#endif
 public struct MCPOAuthClient: Sendable {
     public let plan: MCPOAuthPlan
     public let clientName: String

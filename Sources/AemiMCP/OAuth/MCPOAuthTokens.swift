@@ -1,6 +1,8 @@
-public import Foundation
-
-/// Access token, optional refresh token, and expiry returned by an OAuth 2.1 token endpoint.
+#if canImport(FoundationEssentials)
+    public import FoundationEssentials
+#else
+    public import Foundation
+#endif
 public struct MCPOAuthTokens: Sendable, Equatable, Codable {
     public var access: String
     public var refresh: String?

@@ -1,6 +1,8 @@
-public import Foundation
-
-/// Outbound HTTP request sent by ``HTTPMCPTransport``, ``MCPOAuthDiscovery``, or ``MCPOAuthClient``.
+#if canImport(FoundationEssentials)
+    public import FoundationEssentials
+#else
+    public import Foundation
+#endif
 public struct MCPHTTPRequest: Sendable, Equatable {
     public var url: URL
     public var method: String

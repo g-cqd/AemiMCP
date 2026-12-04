@@ -1,6 +1,11 @@
 internal import AemiJSONCore
-internal import Foundation
 internal import Synchronization
+
+#if canImport(FoundationEssentials)
+    internal import FoundationEssentials
+#else
+    internal import Foundation
+#endif
 
 extension HTTPMCPTransport {
     func requestHeaders() async -> [(name: String, value: String)] {

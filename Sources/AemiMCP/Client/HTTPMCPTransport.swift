@@ -1,5 +1,10 @@
-public import Foundation
 internal import Synchronization
+
+#if canImport(FoundationEssentials)
+    public import FoundationEssentials
+#else
+    public import Foundation
+#endif
 
 /// Client Streamable HTTP MCP transport (POST JSON/SSE + unsolicited GET SSE + `Last-Event-ID` resumption + `DELETE`).
 public final class HTTPMCPTransport: MCPTransport {

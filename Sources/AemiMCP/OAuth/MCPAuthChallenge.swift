@@ -1,6 +1,8 @@
-public import Foundation
-
-/// Parsed `WWW-Authenticate: Bearer …` challenge from a `401` or `403` MCP response (RFC 6750 §3, RFC 9728 §5.1).
+#if canImport(FoundationEssentials)
+    public import FoundationEssentials
+#else
+    public import Foundation
+#endif
 public struct MCPAuthChallenge: Sendable, Equatable {
     public var resourceMetadata: URL?
     public var scope: String?
@@ -13,7 +15,7 @@ public struct MCPAuthChallenge: Sendable, Equatable {
     }
 
     public init?(header: String) {
-        let trimmed = header.trimmingCharacters(in: .whitespaces)
+        let trimmed = header.trimmingHorizontalWhitespace
         guard trimmed.lowercased().hasPrefix("bearer"), trimmed.count == 6 || trimmed.dropFirst(6).first == " " else {
             return nil
         }
@@ -31,7 +33,7 @@ public struct MCPAuthChallenge: Sendable, Equatable {
         while true {
             rest = rest.drop { $0 == " " || $0 == "," }
             guard let equals = rest.firstIndex(of: "=") else { return found }
-            let name = rest[..<equals].trimmingCharacters(in: .whitespaces).lowercased()
+            let name = rest[..<equals].trimmingHorizontalWhitespace.lowercased()
             rest = rest[rest.index(after: equals)...].drop { $0 == " " }
             var value = ""
             if rest.first == "\"" {
@@ -48,10 +50,19 @@ public struct MCPAuthChallenge: Sendable, Equatable {
                 rest = rest.dropFirst()
             } else {
                 let end = rest.firstIndex(of: ",") ?? rest.endIndex
-                value = rest[..<end].trimmingCharacters(in: .whitespaces)
+                value = rest[..<end].trimmingHorizontalWhitespace
                 rest = rest[end...]
             }
             if !name.isEmpty { found[name] = value }
         }
+    }
+}
+
+extension StringProtocol {
+    /// Without leading and trailing spaces and tabs, as `trimmingCharacters(in: .whitespaces)` trims a header field;
+    /// the standard library's, since Foundation's needs ICU on Linux.
+    fileprivate var trimmingHorizontalWhitespace: String {
+        let horizontal: (Character) -> Bool = { $0.isWhitespace && !$0.isNewline }
+        return String(drop(while: horizontal).reversed().drop(while: horizontal).reversed())
     }
 }
