@@ -72,6 +72,76 @@
                 context: context
             )
             #expect(initResp.head.status == .ok)
+            #expect(initResp.head.headerFields[.cacheControl] == "no-store")
+        }
+
+        @Test("Handles OPTIONS CORS preflight, Allow on 405, Origin reflection, and custom /healthz & /readyz")
+        func corsPreflightAllow405AndProbes() async throws {
+            let server = MCPServer(
+                configuration: MCPServerConfiguration(name: "http-mcp", version: "1.0.0"),
+                tools: [],
+                callTool: { _, _ in .text("ok") }
+            )
+            let responder = MCPHTTPResponder(
+                server: server,
+                readinessPath: "/readyz",
+                allowedOrigins: ["https://trusted.example.com"],
+                healthHandler: { .json(Array(#"{"status":"healthy"}"#.utf8), status: .ok) },
+                readinessHandler: { .json(Array(#"{"ready":true,"pool":4}"#.utf8), status: .ok) }
+            )
+            let context = RequestContext()
+
+            // Allowed OPTIONS preflight -> 204 + CORS headers + Vary: Origin
+            var okPreflight = HTTPRequest(method: .options, scheme: "https", authority: "mcp", path: "/mcp")
+            _ = okPreflight.headerFields.setValue("https://trusted.example.com", for: .origin)
+            let okPreflightResp = await responder.respond(to: okPreflight, body: .collected([]), context: context)
+            #expect(okPreflightResp.head.status == .noContent)
+            #expect(okPreflightResp.head.headerFields[.accessControlAllowOrigin] == "https://trusted.example.com")
+            #expect(okPreflightResp.head.headerFields[.accessControlAllowMethods] == "POST, OPTIONS")
+            #expect(okPreflightResp.head.headerFields[.accessControlExposeHeaders] == "mcp-session-id")
+            #expect(okPreflightResp.head.headerFields[.vary] == "Origin")
+
+            // Disallowed OPTIONS preflight -> 403 without ACAO
+            var badPreflight = HTTPRequest(method: .options, scheme: "https", authority: "mcp", path: "/mcp")
+            _ = badPreflight.headerFields.setValue("https://evil.example.com", for: .origin)
+            let badPreflightResp = await responder.respond(to: badPreflight, body: .collected([]), context: context)
+            #expect(badPreflightResp.head.status == .forbidden)
+            #expect(badPreflightResp.head.headerFields[.accessControlAllowOrigin] == nil)
+
+            // GET /mcp -> 405 + Allow: POST, OPTIONS
+            let getMcp = HTTPRequest(method: .get, scheme: "https", authority: "mcp", path: "/mcp")
+            let notAllowed = await responder.respond(to: getMcp, body: .collected([]), context: context)
+            #expect(notAllowed.head.status == .methodNotAllowed)
+            #expect(notAllowed.head.headerFields[.allow] == "POST, OPTIONS")
+
+            // Allowed POST /mcp reflects Origin and Vary: Origin
+            var allowedPost = HTTPRequest(method: .post, scheme: "https", authority: "mcp", path: "/mcp")
+            _ = allowedPost.headerFields.setValue("https://trusted.example.com", for: .origin)
+            let postResp = await responder.respond(
+                to: allowedPost,
+                body: .collected(Array(#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#.utf8)),
+                context: context
+            )
+            #expect(postResp.head.status == .ok)
+            #expect(postResp.head.headerFields[.accessControlAllowOrigin] == "https://trusted.example.com")
+            #expect(postResp.head.headerFields[.vary] == "Origin")
+
+            // Custom /healthz and /readyz handlers
+            let health = await responder.respond(
+                to: HTTPRequest(method: .get, scheme: "http", authority: "127.0.0.1", path: "/healthz"),
+                body: .collected([]),
+                context: context
+            )
+            #expect(health.head.status == .ok)
+            #expect(String(decoding: health.body, as: UTF8.self) == #"{"status":"healthy"}"#)
+
+            let ready = await responder.respond(
+                to: HTTPRequest(method: .get, scheme: "http", authority: "127.0.0.1", path: "/readyz"),
+                body: .collected([]),
+                context: context
+            )
+            #expect(ready.head.status == .ok)
+            #expect(String(decoding: ready.body, as: UTF8.self) == #"{"ready":true,"pool":4}"#)
         }
     }
 #endif
