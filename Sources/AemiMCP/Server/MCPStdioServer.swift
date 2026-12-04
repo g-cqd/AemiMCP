@@ -1,12 +1,6 @@
+internal import AemiIO
 public import AemiJSONRPC
 internal import AemiRuntime
-internal import Synchronization
-
-#if canImport(System)
-    internal import System
-#else
-    internal import SystemPackage
-#endif
 
 /// Line-delimited JSON-RPC 2.0 server runner over standard input and output.
 ///
@@ -19,20 +13,16 @@ public enum MCPStdioServer {
     /// Default maximum requests executed concurrently.
     public static let defaultMaxConcurrentRequests = 8
 
-    /// Thread-safe byte sink writing whole newline-framed messages to a POSIX file descriptor.
+    /// Thread-safe byte sink writing whole newline-framed messages to a POSIX file descriptor, through AemiIO's
+    /// `DescriptorWriter` (short writes, `EINTR`, a reader that has gone as `EPIPE` rather than `SIGPIPE` on Darwin).
     public final class DescriptorSink: JSONRPCSink, Sendable {
-        private let lock = Mutex(())
-        private let descriptor: FileDescriptor
+        private let writer: DescriptorWriter
 
         public init(descriptor: Int32 = 1) {
-            self.descriptor = FileDescriptor(rawValue: descriptor)
+            writer = descriptor == 1 ? .standardOutput : DescriptorWriter(fileDescriptor: descriptor)
         }
 
-        public func write(_ bytes: [UInt8]) throws {
-            try lock.withLock { _ in
-                _ = try descriptor.writeAll(bytes)
-            }
-        }
+        public func write(_ bytes: [UInt8]) throws { try writer.write(bytes) }
     }
 
     /// Serves `server` over raw POSIX file descriptors (`0` stdin, `1` stdout by default) until EOF.

@@ -39,6 +39,7 @@ let package = Package(
             name: "AemiMCP",
             dependencies: [
                 .product(name: "AemiDigest", package: "Aemi"),
+                .product(name: "AemiIO", package: "Aemi"),
                 .product(name: "AemiKernel", package: "Aemi"),
                 .product(name: "AemiKernels", package: "Aemi"),
                 .product(name: "AemiRuntime", package: "Aemi"),
