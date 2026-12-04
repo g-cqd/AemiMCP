@@ -35,6 +35,8 @@
         private let allowedOrigins: Set<String>
         private let maxBodyBytes: Int
 
+        // @dolly:disable exact-clone -- the two public initializers take the same options with the same defaults; the
+        // server one forwards to the payload one, and Swift has no way to share a parameter list
         /// Creates a responder backed by an ``MCPServer``.
         public init(
             server: MCPServer,
@@ -78,6 +80,7 @@
             self.maxBodyBytes = maxBodyBytes
             self.handlePayload = handlePayload
         }
+        // @dolly:enable exact-clone
 
         public func respond(
             to request: HTTPRequest,
@@ -86,16 +89,10 @@
         ) async -> ServerResponse {
             let path = Self.pathOnly(request.path)
             if let healthPath, request.method == .get, path == healthPath {
-                if let healthHandler {
-                    return Self.withNoStore(await healthHandler())
-                }
-                return Self.withNoStore(.json(Array(#"{"status":"ok"}"#.utf8), status: .ok))
+                return await Self.probe(healthHandler, otherwise: #"{"status":"ok"}"#)
             }
             if let readinessPath, request.method == .get, path == readinessPath {
-                if let readinessHandler {
-                    return Self.withNoStore(await readinessHandler())
-                }
-                return Self.withNoStore(.json(Array(#"{"ready":true}"#.utf8), status: .ok))
+                return await Self.probe(readinessHandler, otherwise: #"{"ready":true}"#)
             }
             guard path == endpointPath else {
                 return Self.withNoStore(.status(.notFound))
@@ -141,6 +138,16 @@
             )
         }
 
+        /// A probe's own response, or `otherwise` as a 200 JSON body; never cached either way.
+        private static func probe(_ handler: ProbeHandler?, otherwise body: String) async -> ServerResponse {
+            if let handler {
+                return withNoStore(await handler())
+            }
+            return withNoStore(.json(Array(body.utf8), status: .ok))
+        }
+
+        /// A preflight always gets the allowed methods, headers and max age, and `Vary: Origin`; any response with an
+        /// `origin` gets it echoed, the exposed headers, and `Vary: Origin`.
         private static func withCORSHeaders(
             _ response: ServerResponse,
             origin: String?,
@@ -150,16 +157,13 @@
             if isPreflight {
                 _ = copy.head.headerFields.setValue(corsAllowedMethods, for: .accessControlAllowMethods)
                 _ = copy.head.headerFields.setValue(corsAllowedHeaders, for: .accessControlAllowHeaders)
-                _ = copy.head.headerFields.setValue(corsExposeHeaders, for: .accessControlExposeHeaders)
                 _ = copy.head.headerFields.setValue(corsMaxAge, for: .accessControlMaxAge)
-                _ = copy.head.headerFields.append("Origin", for: .vary)
-                if let origin {
-                    _ = copy.head.headerFields.setValue(origin, for: .accessControlAllowOrigin)
-                }
-            } else if let origin {
+            }
+            guard isPreflight || origin != nil else { return copy }
+            _ = copy.head.headerFields.setValue(corsExposeHeaders, for: .accessControlExposeHeaders)
+            _ = copy.head.headerFields.append("Origin", for: .vary)
+            if let origin {
                 _ = copy.head.headerFields.setValue(origin, for: .accessControlAllowOrigin)
-                _ = copy.head.headerFields.setValue(corsExposeHeaders, for: .accessControlExposeHeaders)
-                _ = copy.head.headerFields.append("Origin", for: .vary)
             }
             return copy
         }
