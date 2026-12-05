@@ -1,3 +1,5 @@
+internal import HTTPCore
+
 #if canImport(FoundationEssentials)
     public import FoundationEssentials
 #else
@@ -18,20 +20,7 @@ public enum MCPEndpointPolicy {
 
     /// Returns a human-readable refusal reason (never repeating `url`) when `url` is unsafe, or `nil` when allowed.
     public static func refusal(for url: URL, carriesCredential: Bool) -> String? {
-        guard let scheme = url.scheme?.lowercased(), let host = Self.host(of: url) else {
-            return "it is not a URL"
-        }
-        switch scheme {
-            case "https":
-                return nil
-            case "http" where !carriesCredential || loopbackHosts.contains(host):
-                return nil
-            case "http":
-                return
-                    "plain http to another machine would send the credential unencrypted; use https, or http only for localhost"
-            default:
-                return "it is not an http or https URL"
-        }
+        HTTPEndpointPolicy.refusal(scheme: url.scheme, host: Self.host(of: url), carriesCredential: carriesCredential)
     }
 
     /// Lowercased non-percent-encoded host of `url`.

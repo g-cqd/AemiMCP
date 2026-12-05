@@ -1,8 +1,9 @@
 internal import AemiJSONCore
+internal import AemiJSONEngine
 
 /// Lenient parsers for tools and tool results received from an MCP server.
 enum MCPToolParsing {
-    private static let anyObject = MCPJSONObject(unchecked: Array(#"{"type":"object"}"#.utf8))
+    private static let anyObject = MCPJSONObject(uncheckedValidObjectBytes: Array(#"{"type":"object"}"#.utf8))
 
     static func tool(_ element: JSON) -> MCPTool? {
         guard element.isObject, let name = element["name"].string, !name.isEmpty else { return nil }

@@ -1,4 +1,4 @@
-public import AemiJSONCore
+public import AemiJSONEngine
 internal import OrderedCollections
 
 /// A tool offered by an MCP server.

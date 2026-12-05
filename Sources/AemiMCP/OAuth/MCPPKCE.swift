@@ -1,4 +1,5 @@
 internal import AemiDigest
+internal import AemiKernel
 
 /// RFC 7636 PKCE S256 code verifier and challenge pair, backed by `AemiDigest` SHA-256 on macOS and Linux.
 public struct MCPPKCE: Sendable, Equatable {
@@ -18,25 +19,9 @@ public struct MCPPKCE: Sendable, Equatable {
         return MCPPKCE(verifier: base64URLEncode(bytes))
     }
 
-    /// Unpadded base64url (RFC 4648 §5).
+    /// Unpadded base64url (RFC 4648 §5) via `AemiKernel.Base64`.
     static func base64URLEncode(_ bytes: [UInt8]) -> String {
-        let alphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".utf8)
-        var output: [UInt8] = []
-        output.reserveCapacity((bytes.count * 4 + 2) / 3)
-        var index = 0
-        while index < bytes.count {
-            let count = Swift.min(3, bytes.count - index)
-            var chunk: UInt32 = 0
-            for offset in 0 ..< 3 {
-                chunk <<= 8
-                if offset < count { chunk |= UInt32(bytes[index + offset]) }
-            }
-            for sextet in 0 ... count {
-                output.append(alphabet[Int((chunk >> UInt32(18 - 6 * sextet)) & 0x3F)])
-            }
-            index += count
-        }
-        return String(decoding: output, as: UTF8.self)
+        Base64.encodedString(bytes, options: .urlSafeNoPadding)
     }
 }
 

@@ -1,4 +1,5 @@
 internal import AemiJSONCore
+internal import AemiJSONEngine
 internal import AemiJSONRPC
 internal import OrderedCollections
 
@@ -15,7 +16,7 @@ enum MCPDispatch {
 
     /// Sorts one message. Responses are ignored: this server makes no requests, and JSON-RPC never answers a response.
     static func read(_ payload: [UInt8], _ configuration: MCPServerConfiguration) -> Incoming {
-        if MCPNesting.depth(of: payload, stoppingAbove: configuration.maximumNesting) > configuration.maximumNesting {
+        if JSONNesting.depth(of: payload, stoppingAbove: configuration.maximumNesting) > configuration.maximumNesting {
             return refuse("the message is nested deeper than \(configuration.maximumNesting) levels", id: nil)
         }
         let message: JSONRPCMessage

@@ -27,9 +27,9 @@ let package = Package(
         .default(enabledTraits: ["HTTP"])
     ],
     dependencies: [
-        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "b86504c0479f3e566490e447febc8d70a621822b"),
-        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "c8279962315caa365e273f85da512b64ac046e6b"),
-        .package(url: "https://github.com/g-cqd/AemiHTTP.git", revision: "25309673cd9dfaf09d6e46fcbf0d11c2f07f1cd8"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "3f1a8630486aded74a342b16cd6110d159ea6531"),
+        .package(url: "https://github.com/g-cqd/AemiJSON.git", revision: "90e30b91b77934231a1ae14ffe7d379f533a913e"),
+        .package(url: "https://github.com/g-cqd/AemiHTTP.git", revision: "aab8f17550037597d23cd903f4020a62e08f46d8"),
         .package(url: "https://github.com/apple/swift-collections.git", "1.1.0" ..< "2.0.0"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", "1.0.2" ..< "1.1.0", traits: []),
         .package(url: "https://github.com/apple/swift-system.git", "1.5.0" ..< "2.0.0")
@@ -45,7 +45,9 @@ let package = Package(
                 .product(name: "AemiRuntime", package: "Aemi"),
                 .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiJSONCore", package: "AemiJSON"),
+                .product(name: "AemiJSONEngine", package: "AemiJSON"),
                 .product(name: "AemiJSONRPC", package: "AemiJSON"),
+                .product(name: "HTTPCore", package: "AemiHTTP"),
                 .product(name: "OrderedCollections", package: "swift-collections"),
                 .product(name: "Subprocess", package: "swift-subprocess"),
                 .product(name: "SystemPackage", package: "swift-system", condition: .when(platforms: [.linux]))
@@ -67,7 +69,9 @@ let package = Package(
                 .product(name: "AemiTestKit", package: "Aemi"),
                 .product(name: "AemiJSON", package: "AemiJSON"),
                 .product(name: "AemiJSONCore", package: "AemiJSON"),
+                .product(name: "AemiJSONEngine", package: "AemiJSON"),
                 .product(name: "AemiJSONRPC", package: "AemiJSON"),
+                .product(name: "HTTPCore", package: "AemiHTTP"),
                 .product(name: "OrderedCollections", package: "swift-collections")
             ],
             exclude: ["Client/Fixtures"],

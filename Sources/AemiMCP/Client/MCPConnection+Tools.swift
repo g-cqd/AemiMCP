@@ -1,4 +1,5 @@
 internal import AemiJSON
+public import AemiJSONEngine
 internal import Synchronization
 
 extension MCPConnection {
