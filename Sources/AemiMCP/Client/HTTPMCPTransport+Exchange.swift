@@ -17,7 +17,9 @@ extension HTTPMCPTransport {
         ]
         let (session, version) = state.withLock { ($0.sessionID, $0.protocolVersion) }
         if let session { all.append(("Mcp-Session-Id", session)) }
-        if let version { all.append(("MCP-Protocol-Version", version)) }
+        if let version, MCPProtocolVersion.usesProtocolVersionHeader(version) {
+            all.append(("MCP-Protocol-Version", version))
+        }
         if !headers.contains(where: { $0.name.lowercased() == "authorization" }),
             let token = await authorization?.header()
         {

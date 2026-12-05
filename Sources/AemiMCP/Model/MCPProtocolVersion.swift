@@ -12,4 +12,9 @@ public enum MCPProtocolVersion {
         if let requested, supported.contains(requested) { return requested }
         return offered
     }
+
+    /// Whether `version` defines the HTTP `MCP-Protocol-Version` header (introduced in MCP `2025-06-18`).
+    public static func usesProtocolVersionHeader(_ version: String) -> Bool {
+        version >= "2025-06-18"
+    }
 }
