@@ -15,7 +15,7 @@ let testSettings: [SwiftSetting] = strictSettings + [.unsafeFlags(["-enable-acto
 
 let package = Package(
     name: "AemiMCP",
-    platforms: [.macOS("15.6"), .iOS(.v18), .tvOS(.v18), .watchOS(.v11), .visionOS(.v2)],
+    platforms: [.macOS(.v15), .iOS(.v18), .tvOS(.v18), .watchOS(.v11), .visionOS(.v2)],
     products: [
         .library(name: "AemiMCP", targets: ["AemiMCP"]),
         .library(name: "AemiMCPHTTP", targets: ["AemiMCPHTTP"])
@@ -29,7 +29,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.10"),
         .package(url: "https://github.com/g-cqd/AemiJSON.git", from: "0.2.9"),
-        .package(url: "https://github.com/g-cqd/AemiHTTP.git", from: "0.1.12"),
+        .package(url: "https://github.com/g-cqd/AemiHTTP.git", from: "0.1.13"),
         .package(url: "https://github.com/apple/swift-collections.git", "1.1.0" ..< "2.0.0"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", "1.0.2" ..< "1.1.0", traits: []),
         .package(url: "https://github.com/apple/swift-system.git", "1.5.0" ..< "2.0.0")
@@ -50,7 +50,11 @@ let package = Package(
                 .product(name: "HTTPCore", package: "AemiHTTP"),
                 .product(name: "HTTPClientSeam", package: "AemiHTTP"),
                 .product(name: "OrderedCollections", package: "swift-collections"),
-                .product(name: "Subprocess", package: "swift-subprocess"),
+                .product(
+                    name: "Subprocess",
+                    package: "swift-subprocess",
+                    condition: .when(platforms: [.macOS, .linux])
+                ),
                 .product(name: "SystemPackage", package: "swift-system", condition: .when(platforms: [.linux]))
             ],
             swiftSettings: strictSettings
