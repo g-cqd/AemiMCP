@@ -1,5 +1,5 @@
 internal import AemiJSONCore
-internal import Synchronization
+internal import AemiKernel
 
 extension MCPConnection {
     func request(

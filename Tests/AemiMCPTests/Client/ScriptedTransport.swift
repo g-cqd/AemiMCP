@@ -1,6 +1,6 @@
 internal import AemiJSON
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 
 @testable import AemiMCP
 
@@ -26,7 +26,7 @@ final class ScriptedTransport: MCPTransport {
 
     let incoming: AsyncStream<[UInt8]>
     private let continuation: AsyncStream<[UInt8]>.Continuation
-    private let state = Mutex<
+    private let state = Lock<
         (
             sent: [Sent], handlers: [String: @Sendable (Sent) -> [String]], closed: Bool,
             waiters: [(method: String?, count: Int, continuation: CheckedContinuation<Void, Never>)]

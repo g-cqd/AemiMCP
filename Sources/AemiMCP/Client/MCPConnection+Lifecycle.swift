@@ -1,5 +1,5 @@
 internal import AemiJSON
-internal import Synchronization
+internal import AemiKernel
 
 extension MCPConnection {
     /// Performs the `initialize` / `notifications/initialized` handshake and returns the server's metadata.

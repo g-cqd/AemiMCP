@@ -1,6 +1,6 @@
 internal import AemiJSONCore
+internal import AemiKernel
 internal import HTTPCore
-internal import Synchronization
 
 #if canImport(FoundationEssentials)
     internal import FoundationEssentials

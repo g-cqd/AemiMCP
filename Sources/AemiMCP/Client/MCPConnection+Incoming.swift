@@ -1,5 +1,5 @@
 internal import AemiJSONCore
-internal import Synchronization
+internal import AemiKernel
 
 extension MCPConnection {
     /// Reads the server's messages until the transport ends or the connection is dropped: the task holds the connection

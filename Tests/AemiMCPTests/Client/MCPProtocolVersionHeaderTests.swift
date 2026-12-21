@@ -1,12 +1,12 @@
+import AemiKernel
 import AemiMCP
 import Foundation
-import Synchronization
 import Testing
 
 @Suite
 struct MCPProtocolVersionHeaderTests {
     private final class HeaderRecorder: MCPHTTPClient {
-        let seen = Mutex<[[(name: String, value: String)]]>([])
+        let seen = Lock<[[(name: String, value: String)]]>([])
         let version: String
 
         init(version: String) { self.version = version }

@@ -1,5 +1,5 @@
 internal import AemiJSONCore
-internal import Synchronization
+internal import AemiKernel
 
 /// Client state machine for one conversation with one MCP server.
 ///
@@ -36,7 +36,7 @@ public final class MCPConnection: Sendable {
     let clock: any Clock<Duration>
     let requestTimeout: Duration
     let startTimeout: Duration
-    let state = Mutex(State())
+    let state = Lock(State())
     let elapsed: @Sendable () -> Duration
     let eventSink: AsyncStream<MCPEvent>.Continuation
 

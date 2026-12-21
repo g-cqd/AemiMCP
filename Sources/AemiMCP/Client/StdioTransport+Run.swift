@@ -1,6 +1,6 @@
 #if os(macOS) || os(Linux)
+    internal import AemiKernel
     internal import Subprocess
-    internal import Synchronization
 
     #if canImport(System)
         internal import System
@@ -10,10 +10,10 @@
 
     extension StdioTransport {
         final class Shared: Sendable {
-            let outcome = Mutex(Outcome())
+            let outcome = Lock(Outcome())
             let incoming: AsyncStream<[UInt8]>.Continuation
             let observer: (any StdioProcessObserver)?
-            let waiting = Mutex<[CheckedContinuation<Void, Never>]>([])
+            let waiting = Lock<[CheckedContinuation<Void, Never>]>([])
 
             init(incoming: AsyncStream<[UInt8]>.Continuation, observer: (any StdioProcessObserver)?) {
                 self.incoming = incoming

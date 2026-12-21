@@ -1,8 +1,8 @@
 import AemiJSONCore
 import AemiJSONRPC
+import AemiKernel
 import AemiMCP
 import OrderedCollections
-import Synchronization
 import Testing
 
 /// In-memory duplex transport connecting an `MCPConnection` directly to an `MCPServer`.
@@ -10,7 +10,7 @@ final class LoopbackMCPTransport: MCPTransport {
     let incoming: AsyncStream<[UInt8]>
     private let sink: AsyncStream<[UInt8]>.Continuation
     private let server: MCPServer
-    private let sent = Mutex<[[UInt8]]>([])
+    private let sent = Lock<[[UInt8]]>([])
 
     init(server: MCPServer) {
         self.server = server
@@ -132,7 +132,7 @@ struct MCPServerAndClientIntegrationTests {
     @Test("Server cancels in-flight task on notifications/cancelled and suppresses late reply")
     func serverCancellationSuppressesReply() async throws {
         let startedGate = AsyncStream.makeStream(of: Void.self)
-        let cancelledFlag = Mutex(false)
+        let cancelledFlag = Lock(false)
 
         let server = MCPServer(
             configuration: MCPServerConfiguration(name: "cancel-srv", version: "1.0"),
@@ -185,7 +185,7 @@ struct MCPServerAndClientIntegrationTests {
         #expect(invalidDoc["error"]["code"].int == JSONRPCError.parseError)
 
         final class CollectorSink: JSONRPCSink {
-            let frames = Mutex<[[UInt8]]>([])
+            let frames = Lock<[[UInt8]]>([])
             func write(_ bytes: [UInt8]) {
                 frames.withLock { $0.append(bytes) }
             }

@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 
 @testable import AemiMCP
 
@@ -20,15 +20,15 @@ final class ScriptedHTTP: MCPHTTPClient {
         }
     }
 
-    private let state = Mutex<(seen: [Seen], waiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)])>(
+    private let state = Lock<(seen: [Seen], waiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)])>(
         ([], [])
     )
-    private let handler: Mutex<@Sendable (Seen) async throws -> MCPHTTPResponse>
+    private let handler: Lock<@Sendable (Seen) async throws -> MCPHTTPResponse>
 
     init(
         _ handler: @escaping @Sendable (Seen) async throws -> MCPHTTPResponse = { _ in ScriptedHTTP.status(202) }
     ) {
-        self.handler = Mutex(handler)
+        self.handler = Lock(handler)
     }
 
     /// Replaces what the server answers.

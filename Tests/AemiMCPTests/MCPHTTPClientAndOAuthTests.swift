@@ -1,13 +1,13 @@
 import AemiJSONCore
+import AemiKernel
 import AemiMCP
 import Foundation
-import Synchronization
 import Testing
 
 final class MockHTTPClient: MCPHTTPClient {
     typealias Handler = @Sendable (MCPHTTPRequest) async throws -> MCPHTTPResponse
     private let handler: Handler
-    let recorded = Mutex<[MCPHTTPRequest]>([])
+    let recorded = Lock<[MCPHTTPRequest]>([])
 
     init(_ handler: @escaping Handler) {
         self.handler = handler
@@ -31,8 +31,8 @@ final class MockHTTPClient: MCPHTTPClient {
 }
 
 final class MockAuth: MCPAuthorization {
-    let token = Mutex<String?>("Bearer stale")
-    let refreshed = Mutex(false)
+    let token = Lock<String?>("Bearer stale")
+    let refreshed = Lock(false)
 
     func header() async -> String? { token.withLock { $0 } }
 

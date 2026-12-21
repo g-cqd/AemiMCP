@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 extension MCPConnection {
     func send(_ message: [UInt8]) async {

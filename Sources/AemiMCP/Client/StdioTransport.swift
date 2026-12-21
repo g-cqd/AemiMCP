@@ -1,6 +1,6 @@
 #if os(macOS) || os(Linux)
+    internal import AemiKernel
     internal import Subprocess
-    internal import Synchronization
 
     #if canImport(System)
         internal import System

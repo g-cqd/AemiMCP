@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AemiMCP
@@ -11,7 +11,7 @@ internal import Testing
 struct HTTPMCPCloseOrderTests {
     /// A sign-in that keeps one caller waiting for its header until the test lets it go, and says when that caller is waiting.
     final class Gate: MCPAuthorization {
-        private let state = Mutex<
+        private let state = Lock<
             (holds: Bool, held: CheckedContinuation<Void, Never>?, watcher: CheckedContinuation<Void, Never>?)
         >(
             (false, nil, nil)

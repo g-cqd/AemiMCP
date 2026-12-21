@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 #if canImport(FoundationEssentials)
     public import FoundationEssentials
@@ -31,7 +31,7 @@ public final class HTTPMCPTransport: MCPTransport {
     let http: any MCPHTTPClient
     let clock: any Clock<Duration>
     let grace: Duration
-    let state = Mutex(State())
+    let state = Lock(State())
 
     public init(
         url: URL,

@@ -1,6 +1,6 @@
 internal import AemiJSON
 public import AemiJSONEngine
-internal import Synchronization
+internal import AemiKernel
 
 extension MCPConnection {
     /// Lists every tool offered by the server, following pagination up to 50 pages.

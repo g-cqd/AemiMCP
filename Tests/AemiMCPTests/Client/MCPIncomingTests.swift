@@ -1,6 +1,6 @@
 internal import AemiJSON
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AemiMCP
@@ -77,7 +77,7 @@ struct MCPIncomingTests {
 
     @Test func `progress for a call reaches that call's handler, and progress for nothing is ignored`() async throws {
         let (connection, transport) = try await started()
-        let seen = Mutex<[MCPProgress]>([])
+        let seen = Lock<[MCPProgress]>([])
         transport.on("tools/call") { sent in
             let token =
                 (try? AemiJSON.parse(Array((sent.params ?? "{}").utf8)).root["_meta"]["progressToken"].string) ?? ""

@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import AemiMCP
@@ -13,13 +13,13 @@ internal import Testing
 struct HTTPMCPAuthorizationTests {
     /// A sign-in whose token is `tokens[n]` after `n` renewals, which renews while `renews` says so.
     final class Tokens: MCPAuthorization {
-        private let state: Mutex<(index: Int, refusals: [MCPAuthChallenge?])>
+        private let state: Lock<(index: Int, refusals: [MCPAuthChallenge?])>
         let tokens: [String]
         let renews: Bool
         init(_ tokens: [String], renews: Bool = true) {
             self.tokens = tokens
             self.renews = renews
-            state = Mutex((0, []))
+            state = Lock((0, []))
         }
         var refusals: [MCPAuthChallenge?] { state.withLock { $0.refusals } }
         func header() async -> String? { "Bearer " + tokens[state.withLock { $0.index }] }
