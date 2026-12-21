@@ -33,6 +33,7 @@
         private let healthHandler: ProbeHandler?
         private let readinessHandler: ProbeHandler?
         private let allowedOrigins: Set<String>
+        private let allowedHosts: Set<String>
         private let maxBodyBytes: Int
 
         // @dolly:disable exact-clone -- the two public initializers take the same options with the same defaults; the
@@ -44,6 +45,7 @@
             healthPath: String? = "/healthz",
             readinessPath: String? = nil,
             allowedOrigins: Set<String> = [],
+            allowedHosts: Set<String> = [],
             maxBodyBytes: Int = defaultMaxBodyBytes,
             healthHandler: ProbeHandler? = nil,
             readinessHandler: ProbeHandler? = nil
@@ -53,6 +55,7 @@
                 healthPath: healthPath,
                 readinessPath: readinessPath,
                 allowedOrigins: allowedOrigins,
+                allowedHosts: allowedHosts,
                 maxBodyBytes: maxBodyBytes,
                 healthHandler: healthHandler,
                 readinessHandler: readinessHandler,
@@ -66,6 +69,7 @@
             healthPath: String? = "/healthz",
             readinessPath: String? = nil,
             allowedOrigins: Set<String> = [],
+            allowedHosts: Set<String> = [],
             maxBodyBytes: Int = defaultMaxBodyBytes,
             healthHandler: ProbeHandler? = nil,
             readinessHandler: ProbeHandler? = nil,
@@ -77,6 +81,7 @@
             self.healthHandler = healthHandler
             self.readinessHandler = readinessHandler
             self.allowedOrigins = Set(allowedOrigins.map { $0.lowercased() })
+            self.allowedHosts = Set(allowedHosts.map { $0.lowercased() })
             self.maxBodyBytes = maxBodyBytes
             self.handlePayload = handlePayload
         }
@@ -87,6 +92,14 @@
             body: RequestBody,
             context: RequestContext
         ) async -> ServerResponse {
+            // Defend against DNS rebinding on every route (MCP Streamable HTTP / CVE-2025-66416):
+            // validate Host / :authority against loopback plus explicit allowlist before dispatching.
+            let authority = request.headerFields[.host] ?? request.authority
+            if let authority, !authority.isEmpty,
+                !Self.isAllowedHost(authority, allowlist: allowedHosts, allowedOrigins: allowedOrigins)
+            {
+                return Self.withNoStore(.text("Host not allowed.", status: .forbidden))
+            }
             let path = Self.pathOnly(request.path)
             if let healthPath, request.method == .get, path == healthPath {
                 return await Self.probe(healthHandler, otherwise: #"{"status":"ok"}"#)
@@ -180,21 +193,95 @@
             target.prefix { $0 != "?" && $0 != "#" }
         }
 
-        /// Validates an inbound HTTP `Origin` header against loopback origins (`localhost`, `127.0.0.1`, `[::1]`)
-        /// plus the normalized lowercase `allowlist`.
+        /// Validates an inbound HTTP `Origin` header against loopback origins (`localhost`, `127.0.0.1`, `[::1]`
+        /// with an optional valid numeric port `1...65535`) plus the normalized lowercase `allowlist`.
         public static func isAllowedOrigin(_ origin: String, allowlist: Set<String>) -> Bool {
             let trimmed = origin.lowercased()
             let normalizedAllowlist = Set(allowlist.map { $0.lowercased() })
             if normalizedAllowlist.contains(trimmed) { return true }
-            let loopbackPrefixes = [
-                "http://localhost", "https://localhost",
-                "http://127.0.0.1", "https://127.0.0.1",
-                "http://[::1]", "https://[::1]"
-            ]
-            for prefix in loopbackPrefixes where trimmed == prefix || trimmed.hasPrefix("\(prefix):") {
-                return true
+            let authority: Substring
+            if trimmed.hasPrefix("http://") {
+                authority = trimmed.dropFirst(7)
+            } else if trimmed.hasPrefix("https://") {
+                authority = trimmed.dropFirst(8)
+            } else {
+                return false
+            }
+            return isLoopbackAuthority(authority)
+        }
+
+        /// Validates an inbound HTTP `Host` header / HTTP/2 `:authority` against loopback hosts (`localhost`,
+        /// `127.0.0.1`, `[::1]` with an optional valid numeric port) plus explicit `allowlist` hosts (or the host
+        /// portion of any explicitly allowlisted `Origin`). Rejects DNS-rebinding authorities.
+        public static func isAllowedHost(
+            _ host: String,
+            allowlist: Set<String> = [],
+            allowedOrigins: Set<String> = []
+        ) -> Bool {
+            let trimmed = host.lowercased()
+            guard !trimmed.isEmpty else { return false }
+            if isLoopbackAuthority(trimmed[...]) { return true }
+            for entry in allowlist where entry.lowercased() == trimmed { return true }
+            let bareHost = stripValidPort(from: trimmed[...])
+            if let bareHost {
+                for entry in allowlist where entry.lowercased() == bareHost { return true }
+                for origin in allowedOrigins {
+                    let lower = origin.lowercased()
+                    let originAuthority: Substring? =
+                        if lower.hasPrefix("http://") {
+                            lower.dropFirst(7)
+                        } else if lower.hasPrefix("https://") {
+                            lower.dropFirst(8)
+                        } else {
+                            nil
+                        }
+                    if let originAuthority,
+                        originAuthority == trimmed || stripValidPort(from: originAuthority) == bareHost
+                    {
+                        return true
+                    }
+                }
             }
             return false
+        }
+
+        private static func isLoopbackAuthority(_ authority: Substring) -> Bool {
+            guard let host = stripValidPort(from: authority) else { return false }
+            return host == "localhost" || host == "127.0.0.1" || host == "[::1]"
+        }
+
+        /// Splits `host[:port]`, returning the bare host when the authority contains no userinfo/path/query
+        /// and any port suffix is a valid decimal integer in `1...65535`.
+        private static func stripValidPort(from authority: Substring) -> Substring? {
+            guard !authority.isEmpty else { return nil }
+            for ch in authority where ch == "/" || ch == "?" || ch == "#" || ch == "@" || ch == "\\" || ch.isWhitespace
+            {
+                return nil
+            }
+            if authority.hasPrefix("[") {
+                guard let close = authority.firstIndex(of: "]") else { return nil }
+                let host = authority[...close]
+                let after = authority.index(after: close)
+                if after == authority.endIndex { return host }
+                guard authority[after] == ":" else { return nil }
+                let portText = authority[authority.index(after: after)...]
+                return isValidPort(portText) ? host : nil
+            }
+            if let colon = authority.firstIndex(of: ":") {
+                let host = authority[..<colon]
+                let portText = authority[authority.index(after: colon)...]
+                guard !host.isEmpty, isValidPort(portText) else { return nil }
+                return host
+            }
+            return authority
+        }
+
+        private static func isValidPort(_ portText: Substring) -> Bool {
+            guard !portText.isEmpty, portText.count <= 5, portText.allSatisfy(\.isASCII),
+                portText.allSatisfy(\.isNumber)
+            else { return false }
+            guard let value = Int(portText), (1 ... 65_535).contains(value) else { return false }
+            return true
         }
     }
 #endif

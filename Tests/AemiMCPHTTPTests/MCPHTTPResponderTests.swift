@@ -29,6 +29,54 @@
             #expect(MCPHTTPResponder.isAllowedOrigin("https://TRUSTED.example.com", allowlist: allow) == true)
             #expect(MCPHTTPResponder.isAllowedOrigin("https://evil.example.com", allowlist: allow) == false)
             #expect(MCPHTTPResponder.isAllowedOrigin("http://localhost.evil.com", allowlist: allow) == false)
+            // Reject userinfo/port-smuggling bypasses (CWE-346)
+            #expect(MCPHTTPResponder.isAllowedOrigin("http://localhost:80@evil.com", allowlist: allow) == false)
+            #expect(MCPHTTPResponder.isAllowedOrigin("http://127.0.0.1:abc", allowlist: allow) == false)
+            #expect(MCPHTTPResponder.isAllowedOrigin("http://[::1]:99999", allowlist: allow) == false)
+            #expect(MCPHTTPResponder.isAllowedOrigin("http://localhost:0", allowlist: allow) == false)
+            #expect(MCPHTTPResponder.isAllowedOrigin("http://localhost:8080/path", allowlist: allow) == false)
+        }
+
+        @Test("Rejects DNS-rebinding Host headers on all routes while allowing loopback and allowlisted hosts")
+        func hostValidationDefeatsDNSRebinding() async {
+            let responder = makeResponder()
+            let context = RequestContext()
+
+            #expect(MCPHTTPResponder.isAllowedHost("localhost:3000") == true)
+            #expect(MCPHTTPResponder.isAllowedHost("127.0.0.1:8080") == true)
+            #expect(MCPHTTPResponder.isAllowedHost("[::1]:9000") == true)
+            #expect(MCPHTTPResponder.isAllowedHost("rebind.attacker.example") == false)
+            #expect(MCPHTTPResponder.isAllowedHost("localhost:80@attacker.example") == false)
+            #expect(
+                MCPHTTPResponder.isAllowedHost(
+                    "trusted.example.com:443",
+                    allowedOrigins: ["https://trusted.example.com"]
+                ) == true
+            )
+
+            var rebindPost = HTTPRequest(
+                method: .post,
+                scheme: "http",
+                authority: "rebind.attacker.example",
+                path: "/mcp"
+            )
+            _ = rebindPost.headerFields.setValue("rebind.attacker.example", for: .host)
+            let postResp = await responder.respond(
+                to: rebindPost,
+                body: .collected(Array(#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#.utf8)),
+                context: context
+            )
+            #expect(postResp.head.status == .forbidden)
+
+            var rebindHealth = HTTPRequest(
+                method: .get,
+                scheme: "http",
+                authority: "rebind.attacker.example",
+                path: "/healthz"
+            )
+            _ = rebindHealth.headerFields.setValue("rebind.attacker.example", for: .host)
+            let healthResp = await responder.respond(to: rebindHealth, body: .collected([]), context: context)
+            #expect(healthResp.head.status == .forbidden)
         }
 
         @Test("Serves /healthz, dispatches POST /mcp, returns 202 for notifications, and enforces 403 / 413")
@@ -86,6 +134,7 @@
                 server: server,
                 readinessPath: "/readyz",
                 allowedOrigins: ["https://trusted.example.com"],
+                allowedHosts: ["mcp"],
                 healthHandler: { .json(Array(#"{"status":"healthy"}"#.utf8), status: .ok) },
                 readinessHandler: { .json(Array(#"{"ready":true,"pool":4}"#.utf8), status: .ok) }
             )
