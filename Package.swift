@@ -27,9 +27,9 @@ let package = Package(
         .default(enabledTraits: ["HTTP"])
     ],
     dependencies: [
-        .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.14"),
-        .package(url: "https://github.com/g-cqd/AemiJSON.git", from: "0.2.12"),
-        .package(url: "https://github.com/g-cqd/AemiHTTP.git", from: "0.1.19"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.15"),
+        .package(url: "https://github.com/g-cqd/AemiJSON.git", from: "0.2.13"),
+        .package(url: "https://github.com/g-cqd/AemiHTTP.git", from: "0.1.20"),
         .package(url: "https://github.com/apple/swift-collections.git", "1.1.0" ..< "2.0.0"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", "1.0.2" ..< "1.1.0", traits: []),
         .package(url: "https://github.com/apple/swift-system.git", "1.5.0" ..< "2.0.0")
